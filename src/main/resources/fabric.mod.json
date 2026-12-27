@@ -1,7 +1,7 @@
 {
 	"schemaVersion": 1,
 	"id": "stackable-items",
-	"version": "1.0.1",
+	"version": "${version}",
 	"name": "Stackable Items",
 	"description": "Make items stackable up to 64",
 	"authors": [
@@ -16,21 +16,15 @@
 	"entrypoints": {
 		"main": [
 			"com.example.stackable.StackableTotem"
-		],
-		"fabric-datagen": [
-			"com.example.stackable.StackablelItemsDataGenerator"
 		]
 	},
 	"mixins": [
 		"stackablelitems.mixins.json"
 	],
 	"depends": {
-		"fabricloader": "*",
-		"minecraft": "~1.21.4",
-		"java": ">=21",
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.1",
+		"java": ">=25",
 		"fabric-api": "*"
-	},
-	"suggests": {
-		"another-mod": "*"
 	}
 }
