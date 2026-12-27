@@ -1,8 +1,9 @@
 package com.example.stackable.mixin;
 
 import com.example.stackable.StackableTotem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -11,15 +12,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ItemStack.class)
 public class ItemStackMixin {
 
-    @Inject(method = "getMaxCount", at = @At("HEAD"), cancellable = true)
-    private void makeItemsStackableInStack(CallbackInfoReturnable<Integer> cir) {
+    /**
+     * Di Minecraft 26.1, getMaxStackSize() tidak lagi dideklarasikan di ItemStack,
+     * tetapi menjadi default method di interface ItemInstance (yang di-implement ItemStack).
+     * Karena itu @Inject ke ItemStack.getMaxStackSize tidak bisa menemukan target.
+     *
+     * Solusinya: Mixin menambahkan method ini ke ItemStack sehingga meng-override
+     * default method dari ItemInstance. Logikanya sama dengan versi lama:
+     * jika item ada di STACKABLE_ITEMS pakai nilai kita, selain itu pakai nilai vanilla.
+     */
+    public int getMaxStackSize() {
         ItemStack stack = (ItemStack)(Object)this;
 
         // Check if this item is in our stackable items map
-        if (StackableTotem.getStackableItems().containsKey(stack.getItem())) {
-            int newMaxCount = StackableTotem.getStackableItems().get(stack.getItem());
-            cir.setReturnValue(newMaxCount);
+        Integer newMaxCount = StackableTotem.getStackableItems().get(stack.getItem());
+        if (newMaxCount != null) {
+            return newMaxCount;
         }
+
+        // Nilai vanilla (sama seperti implementasi default ItemInstance)
+        return stack.getOrDefault(DataComponents.MAX_STACK_SIZE, 1);
     }
 
     @Inject(method = "isStackable", at = @At("HEAD"), cancellable = true)
@@ -32,11 +44,12 @@ public class ItemStackMixin {
         }
     }
 
-    // Fix untuk fish bucket stacking - ignore NBT/component differences
-    @Inject(method = "areItemsAndComponentsEqual", at = @At("HEAD"), cancellable = true)
+    // Fix untuk fish bucket & sulfur cube bucket stacking - ignore NBT/component differences
+    // (bucket yang diambil dari dunia membawa data entity sehingga komponennya beda dan tidak bisa merge)
+    @Inject(method = "isSameItemSameComponents", at = @At("HEAD"), cancellable = true)
     private static void allowFishBucketComponentsEqual(ItemStack stack, ItemStack otherStack,
                                                        CallbackInfoReturnable<Boolean> cir) {
-        // Jika kedua item adalah fish bucket yang stackable, izinkan combine
+        // Jika kedua item adalah bucket mob (fish/sulfur cube) yang stackable, izinkan combine
         if (stack.getItem() == otherStack.getItem() &&
                 isFishBucketStatic(stack) &&
                 StackableTotem.getStackableItems().containsKey(stack.getItem())) {
@@ -51,6 +64,7 @@ public class ItemStackMixin {
                 item == Items.COD_BUCKET ||
                 item == Items.SALMON_BUCKET ||
                 item == Items.TADPOLE_BUCKET ||
-                item == Items.TROPICAL_FISH_BUCKET;
+                item == Items.TROPICAL_FISH_BUCKET ||
+                item == Items.SULFUR_CUBE_BUCKET;
     }
 }

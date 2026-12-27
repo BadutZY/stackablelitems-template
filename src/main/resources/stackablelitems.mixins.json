@@ -1,16 +1,15 @@
 {
 	"required": true,
 	"package": "com.example.stackable.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"TotemItemMixin",
+		"LavaBucketFurnaceMixin",
 		"ItemStackMixin",
-		"PowderSnowBucketMixin"
+		"PowderSnowBucketMixin",
+		"TropicalFishBucketMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
-	},
-	"overwrites": {
-		"requireAnnotations": true
 	}
 }
