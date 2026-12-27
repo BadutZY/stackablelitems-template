@@ -117,6 +117,7 @@ public class StackableTotem implements ModInitializer {
         STACKABLE_ITEMS.put(Items.MANGROVE_BOAT, 16);
         STACKABLE_ITEMS.put(Items.CHERRY_BOAT, 16);
         STACKABLE_ITEMS.put(Items.PALE_OAK_BOAT, 16);
+        STACKABLE_ITEMS.put(Items.POPLAR_BOAT, 16);
         STACKABLE_ITEMS.put(Items.BAMBOO_RAFT, 16);
 
         STACKABLE_ITEMS.put(Items.OAK_CHEST_BOAT, 16);
@@ -128,6 +129,7 @@ public class StackableTotem implements ModInitializer {
         STACKABLE_ITEMS.put(Items.MANGROVE_CHEST_BOAT, 16);
         STACKABLE_ITEMS.put(Items.CHERRY_CHEST_BOAT, 16);
         STACKABLE_ITEMS.put(Items.PALE_OAK_CHEST_BOAT, 16);
+        STACKABLE_ITEMS.put(Items.POPLAR_CHEST_BOAT, 16);
         STACKABLE_ITEMS.put(Items.BAMBOO_CHEST_RAFT, 16);
 
         //POTION
