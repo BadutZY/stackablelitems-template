@@ -1,40 +1,21 @@
 package com.example.stackable;
 
-import com.example.stackable.duck.FurnaceBucketDropper;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class StackableTotem implements ModInitializer {
     public static final String MOD_ID = "stackable-totem";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     private static final Map<Item, Integer> STACKABLE_ITEMS = new HashMap<>();
-
-    /**
-     * Set berisi semua furnace/smoker/blast furnace yang sedang loaded di server.
-     * Diisi oleh ServerBlockEntityEvents.BLOCK_ENTITY_LOAD dan
-     * dikosongkan oleh BLOCK_ENTITY_UNLOAD.
-     * Menggunakan ConcurrentHashMap karena bisa diakses dari berbagai thread.
-     */
-    private static final Set<AbstractFurnaceBlockEntity> LOADED_FURNACES =
-            Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     /**
      * 16 warna dye vanilla (ID item = "<warna>_<jenis>", contoh: "red_bed").
@@ -159,65 +140,10 @@ public class StackableTotem implements ModInitializer {
     public void onInitialize() {
         LOGGER.info("Initializing Stackable Items mod...");
 
-        // ── Track furnace load/unload ──────────────────────────────────────
-        // Fabric API memanggil event ini saat chunk dimuat/diunload,
-        // sehingga LOADED_FURNACES selalu berisi furnace yang aktif saja.
-        ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> {
-            if (be instanceof AbstractFurnaceBlockEntity furnace) {
-                LOADED_FURNACES.add(furnace);
-            }
-        });
-
-        ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> {
-            if (be instanceof AbstractFurnaceBlockEntity) {
-                LOADED_FURNACES.remove(be);
-            }
-        });
-
-        // ── Lava bucket fix ────────────────────────────────────────────────
-        // START_LEVEL_TICK: snapshot count SEBELUM vanilla tick furnace
-        ServerTickEvents.START_LEVEL_TICK.register(level -> {
-            for (AbstractFurnaceBlockEntity furnace : LOADED_FURNACES) {
-                // Pastikan furnace ada di level yang sedang di-tick
-                if (furnace.getLevel() != level) continue;
-                ((FurnaceBucketDropper) furnace).stackable$takeLavaCountSnapshot();
-            }
-        });
-
-        // END_LEVEL_TICK: bandingkan count SETELAH vanilla tick furnace
-        ServerTickEvents.END_LEVEL_TICK.register(level -> {
-            for (AbstractFurnaceBlockEntity furnace : LOADED_FURNACES) {
-                if (furnace.getLevel() != level) continue;
-
-                FurnaceBucketDropper dropper = (FurnaceBucketDropper) furnace;
-                int snapshotCount = dropper.stackable$getLavaCountSnapshot();
-
-                // Tidak ada lava bucket sebelumnya — skip
-                if (snapshotCount == 0) continue;
-
-                // Count lava bucket sekarang di slot fuel
-                ItemStack fuelSlot = furnace.getItem(1);
-                int currentCount = (!fuelSlot.isEmpty() && fuelSlot.getItem() == Items.LAVA_BUCKET)
-                        ? fuelSlot.getCount()
-                        : 0;
-
-                // Drop bucket kosong jika:
-                // - snapshotCount > 1: jika = 1, vanilla sudah handle remainder sendiri
-                // - currentCount < snapshotCount: count berkurang = fuel dikonsumsi tick ini
-                if (snapshotCount > 1 && currentCount < snapshotCount) {
-                    BlockPos pos = furnace.getBlockPos();
-                    double x = pos.getX() + 0.5;
-                    double y = pos.getY() + 0.2;
-                    double z = pos.getZ() + 0.5;
-
-                    ItemStack emptyBucket = new ItemStack(Items.BUCKET, 1);
-                    ItemEntity itemEntity = new ItemEntity(level, x, y, z, emptyBucket);
-                    itemEntity.setDeltaMovement(0, 0, 0);
-                    itemEntity.setPickUpDelay(10);
-                    level.addFreshEntity(itemEntity);
-                }
-            }
-        });
+        // Catatan Lava Bucket + Furnace/Blast Furnace/Smoker:
+        // Sejak Minecraft 26.3 vanilla sendiri yang menjatuhkan bucket kosong di samping furnace
+        // saat bahan bakar yang punya sisa (lava bucket) terpakai dan stack-nya masih ada sisa.
+        // Karena itu mod tidak lagi men-drop bucket kosong secara manual (dulu menyebabkan drop 2x).
 
         LOGGER.info("Stackable Items mod initialized! Modified {} items.", STACKABLE_ITEMS.size());
     }
