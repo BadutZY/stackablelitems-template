@@ -3,6 +3,7 @@ package com.example.stackable.mixin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -55,7 +56,8 @@ public class PowderSnowBucketMixin {
                     // Berikan empty bucket ke player (akan stack otomatis)
                     ItemStack emptyBucket = new ItemStack(Items.BUCKET);
                     if (!player.getInventory().add(emptyBucket)) {
-                        player.drop(emptyBucket, false);
+                        // 26.3: LivingEntity#drop sekarang butuh parameter Prediction (hanya server yang spawn item)
+                        player.drop(emptyBucket, false, Prediction.SERVER_ONLY);
                     }
                 }
 
