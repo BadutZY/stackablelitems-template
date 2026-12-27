@@ -5,6 +5,8 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +35,30 @@ public class StackableTotem implements ModInitializer {
      */
     private static final Set<AbstractFurnaceBlockEntity> LOADED_FURNACES =
             Collections.newSetFromMap(new ConcurrentHashMap<>());
+
+    /**
+     * 16 warna dye vanilla (ID item = "<warna>_<jenis>", contoh: "red_bed").
+     * Sejak Minecraft 26.2 field Items.RED_BED, Items.BLUE_BANNER, Items.WHITE_HARNESS, dst.
+     * sudah dihapus karena digabung menjadi satu ColorCollection, sehingga item berwarna
+     * diambil lewat registry menggunakan ID-nya (ID item sendiri tidak berubah).
+     */
+    private static final String[] DYE_COLORS = {
+            "white", "gray", "light_gray", "black", "brown", "red", "orange", "yellow",
+            "green", "lime", "cyan", "blue", "light_blue", "magenta", "pink", "purple"
+    };
+
+    /** Daftarkan item "<warna>_<suffix>" untuk semua 16 warna dengan max stack yang sama. */
+    private static void putAllColors(String suffix, int maxCount) {
+        for (String color : DYE_COLORS) {
+            Identifier id = Identifier.fromNamespaceAndPath("minecraft", color + "_" + suffix);
+            Item item = BuiltInRegistries.ITEM.getValue(id);
+            if (item == Items.AIR) {
+                LOGGER.warn("Item {} tidak ditemukan di registry, dilewati.", id);
+                continue;
+            }
+            STACKABLE_ITEMS.put(item, maxCount);
+        }
+    }
 
     static {
         // RANDOM
@@ -65,6 +91,14 @@ public class StackableTotem implements ModInitializer {
         STACKABLE_ITEMS.put(Items.LAVA_BUCKET, 64);
         STACKABLE_ITEMS.put(Items.WATER_BUCKET, 64);
         STACKABLE_ITEMS.put(Items.POWDER_SNOW_BUCKET, 64);
+        STACKABLE_ITEMS.put(Items.SULFUR_CUBE_BUCKET, 64);
+
+        //NAUTILUS ARMOR
+        STACKABLE_ITEMS.put(Items.IRON_NAUTILUS_ARMOR, 16);
+        STACKABLE_ITEMS.put(Items.GOLDEN_NAUTILUS_ARMOR, 16);
+        STACKABLE_ITEMS.put(Items.DIAMOND_NAUTILUS_ARMOR, 16);
+        STACKABLE_ITEMS.put(Items.COPPER_NAUTILUS_ARMOR, 16);
+        STACKABLE_ITEMS.put(Items.NETHERITE_NAUTILUS_ARMOR, 16);
 
         //NAUTILUS ARMOR
         STACKABLE_ITEMS.put(Items.IRON_NAUTILUS_ARMOR, 16);
@@ -83,58 +117,14 @@ public class StackableTotem implements ModInitializer {
         STACKABLE_ITEMS.put(Items.NETHERITE_HORSE_ARMOR, 16);
 
         //HARNESS
-        STACKABLE_ITEMS.put(Items.WHITE_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.GRAY_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.LIGHT_GRAY_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.BLACK_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.BROWN_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.RED_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.ORANGE_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.YELLOW_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.GREEN_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.LIME_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.CYAN_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.BLUE_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.LIGHT_BLUE_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.MAGENTA_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.PINK_HARNESS, 16);
-        STACKABLE_ITEMS.put(Items.PURPLE_HARNESS, 16);
+        // Di 26.2 item berwarna digabung jadi ColorCollection (Items.HARNESS), jadi diambil via registry
+        putAllColors("harness", 16);
 
         //BED
-        STACKABLE_ITEMS.put(Items.WHITE_BED, 64);
-        STACKABLE_ITEMS.put(Items.GRAY_BED, 64);
-        STACKABLE_ITEMS.put(Items.LIGHT_GRAY_BED, 64);
-        STACKABLE_ITEMS.put(Items.BLACK_BED, 64);
-        STACKABLE_ITEMS.put(Items.BROWN_BED, 64);
-        STACKABLE_ITEMS.put(Items.RED_BED, 64);
-        STACKABLE_ITEMS.put(Items.ORANGE_BED, 64);
-        STACKABLE_ITEMS.put(Items.YELLOW_BED, 64);
-        STACKABLE_ITEMS.put(Items.GREEN_BED, 64);
-        STACKABLE_ITEMS.put(Items.LIME_BED, 64);
-        STACKABLE_ITEMS.put(Items.CYAN_BED, 64);
-        STACKABLE_ITEMS.put(Items.BLUE_BED, 64);
-        STACKABLE_ITEMS.put(Items.LIGHT_BLUE_BED, 64);
-        STACKABLE_ITEMS.put(Items.MAGENTA_BED, 64);
-        STACKABLE_ITEMS.put(Items.PINK_BED, 64);
-        STACKABLE_ITEMS.put(Items.PURPLE_BED, 64);
+        putAllColors("bed", 64);
 
         //BANNER
-        STACKABLE_ITEMS.put(Items.WHITE_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.GRAY_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.LIGHT_GRAY_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.BLACK_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.BROWN_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.RED_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.ORANGE_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.YELLOW_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.GREEN_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.LIME_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.CYAN_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.BLUE_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.LIGHT_BLUE_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.MAGENTA_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.PINK_BANNER, 64);
-        STACKABLE_ITEMS.put(Items.PURPLE_BANNER, 64);
+        putAllColors("banner", 64);
 
         //BOAT
         STACKABLE_ITEMS.put(Items.OAK_BOAT, 16);

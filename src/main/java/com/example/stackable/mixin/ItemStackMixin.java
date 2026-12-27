@@ -44,11 +44,12 @@ public class ItemStackMixin {
         }
     }
 
-    // Fix untuk fish bucket stacking - ignore NBT/component differences
+    // Fix untuk fish bucket & sulfur cube bucket stacking - ignore NBT/component differences
+    // (bucket yang diambil dari dunia membawa data entity sehingga komponennya beda dan tidak bisa merge)
     @Inject(method = "isSameItemSameComponents", at = @At("HEAD"), cancellable = true)
     private static void allowFishBucketComponentsEqual(ItemStack stack, ItemStack otherStack,
                                                        CallbackInfoReturnable<Boolean> cir) {
-        // Jika kedua item adalah fish bucket yang stackable, izinkan combine
+        // Jika kedua item adalah bucket mob (fish/sulfur cube) yang stackable, izinkan combine
         if (stack.getItem() == otherStack.getItem() &&
                 isFishBucketStatic(stack) &&
                 StackableTotem.getStackableItems().containsKey(stack.getItem())) {
@@ -63,6 +64,7 @@ public class ItemStackMixin {
                 item == Items.COD_BUCKET ||
                 item == Items.SALMON_BUCKET ||
                 item == Items.TADPOLE_BUCKET ||
-                item == Items.TROPICAL_FISH_BUCKET;
+                item == Items.TROPICAL_FISH_BUCKET ||
+                item == Items.SULFUR_CUBE_BUCKET;
     }
 }
